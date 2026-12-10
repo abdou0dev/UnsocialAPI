@@ -60,7 +60,7 @@ posts = requests.get(f"{API}/posts").json()
 if not posts:
     st.subheader("No posts yet. Try posting something.")
 else:
-    post_n = 1
+    
     for post in posts:
         with st.form(f"post_{post['id']}"):
             st.subheader(post['title'])
@@ -83,4 +83,4 @@ else:
                 pass
             if commented:
                 pass
-        post_n +=1
+        

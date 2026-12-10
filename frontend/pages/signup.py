@@ -2,7 +2,7 @@ import streamlit as st
 import requests
 from config import API
 
-st.title("Sign up to :red[Tanbour]")
+st.title("Sign up to :red[UnsocialAPI]")
 
 username = st.text_input("Set your username")
 password = st.text_input("Set a password", type="password")
