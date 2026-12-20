@@ -55,17 +55,18 @@ if submitted:
     else:
         st.error(post_response.text)
 
-posts = requests.get(f"{API}/posts").json()
+posts = requests.get(f"{API}/posts")
 
-if not posts:
+if not posts.ok:
     st.subheader("No posts yet. Try posting something.")
 else:
+    posts = posts.json()
     
     for post in posts:
         with st.form(f"post_{post['id']}"):
             st.subheader(post['title'])
-            author = requests.get(f"{API}/users/by-id/{post['username_id']}").json()
-            st.markdown(f"u/{author['username']}")
+            author = post['author']['username']
+            st.markdown(f"u/{author}")
             file = post['filename']
             if file:
                 file_r = requests.get(f"{API}/media/{file}")
@@ -74,13 +75,16 @@ else:
             if post['caption']:
                 st.write(post['caption'])
 
-            like_col, comment_col, _ = st.columns([1, 1, 5])
+            like_col, comment_col, _ = st.columns([1, 1, 3])
             with like_col:
-                liked = st.form_submit_button("Like")
+                liked = st.form_submit_button(f"Like ({post['like_count']})")
             with comment_col:
-                commented = st.form_submit_button("Comment")
+                commented = st.form_submit_button(f"Comment ({post['comment_count']})")
+
+            
             if liked:
-                pass
+                requests.post(f"{API}/posts/{post['id']}/like", params={'post_id': post['id'], 'username_id': st.session_state.user_id})
+                st.rerun()
             if commented:
                 pass
         

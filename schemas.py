@@ -22,3 +22,16 @@ class PostOut(BaseModel):
     title: str | None
     caption: str | None
     filename: str | None
+    like_count: int = 0
+    comment_count: int = 0
+    author: UserOut
+
+class CommentCreate(BaseModel):
+    username_id: int
+    comment: str = Field(min_length=1)
+
+class CommentOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    
+    username_id: int
+    comment: str

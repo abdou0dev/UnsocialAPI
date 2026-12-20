@@ -1,8 +1,8 @@
 from fastapi import FastAPI, Depends, HTTPException, Form, UploadFile, File
 from fastapi.staticfiles import StaticFiles
 from pathlib import Path
-from db import User, Post, get_db
-from schemas import UserCreate, UserOut, PostOut, UserLogin
+from db import User, Post, Comment, get_db
+from schemas import UserCreate, UserOut, PostOut, UserLogin, CommentCreate, CommentOut
 
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy import select
@@ -95,3 +95,37 @@ async def create_post(
         raise HTTPException(500, "Could not save post")
     db.refresh(post)
     return post
+
+@app.post("/posts/{post_id}/like")
+def toggle_like(post_id: int, username_id: int, db=Depends(get_db)):
+    post = db.get(Post, post_id)
+    user = db.get(User, username_id)
+    if post is None or user is None:
+        raise HTTPException(404, "Post or user not found")
+
+    if user in post.liked_by:
+        post.liked_by.remove(user)
+        liked = False
+    else:
+        post.liked_by.append(user)
+        liked = True
+    db.commit()
+
+    return {"liked": liked, "likes": len(post.liked_by)}
+
+@app.post("/posts/{post_id}/comments", response_model= CommentOut)
+def add_comment(post_id: int, data: CommentCreate, db=Depends(get_db)):
+    if not db.get(Post, post_id):
+        raise HTTPException(404, "Post not found")
+    if not db.get(User, data.username_id):
+        raise HTTPException(404, "User not found")
+
+    comment = Comment(username_id=data.username_id, posts_id=post_id, comment=data.comment)
+    db.add(comment)
+    db.commit()
+    db.refresh(comment)
+    return comment
+
+@app.get("/posts/{post_id}/comments", response_model=list[CommentOut])
+def list_comments(post_id: int, db=Depends(get_db)):
+    return db.scalars(select(Comment).where(Comment.posts_id == post_id).order_by(Comment.id)).all()
