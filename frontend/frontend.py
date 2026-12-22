@@ -2,6 +2,7 @@ import streamlit as st
 import requests
 from config import API
 
+LINE_SPLIT = "<hr style='margin: 1px 0;' />"
 
 st.title(":red[UnsocialAPI]")
 st.markdown("Find your way")
@@ -75,16 +76,29 @@ else:
             if post['caption']:
                 st.write(post['caption'])
 
-            like_col, comment_col, _ = st.columns([1, 1, 3])
-            with like_col:
-                liked = st.form_submit_button(f"Like ({post['like_count']})")
-            with comment_col:
-                commented = st.form_submit_button(f"Comment ({post['comment_count']})")
+            liked = st.form_submit_button(f"Like ({post['like_count']})")
 
-            
+            comment_input = st.text_input("Type your comment")
+            comment_btn = st.form_submit_button("Comment")
+
             if liked:
-                requests.post(f"{API}/posts/{post['id']}/like", params={'post_id': post['id'], 'username_id': st.session_state.user_id})
+                requests.post(f"{API}/posts/{post['id']}/like", params={'username_id': st.session_state.user_id})
                 st.rerun()
-            if commented:
-                pass
-        
+
+            if comment_btn and comment_input:
+                r = requests.post(f"{API}/posts/{post['id']}/comments", json={'username_id': st.session_state.user_id, 'comment': comment_input})
+                if r.ok:
+                    st.write("Comment posted.")
+                    st.rerun()
+                else:
+                    st.error(r.text)
+
+            comments = requests.get(f"{API}/posts/{post['id']}/comments").json()
+            st.subheader("Comments")
+            st.markdown(LINE_SPLIT, unsafe_allow_html=True)
+            if comments:
+                for comment in comments:
+                    comment_user = requests.get(f"{API}/users/by-id/{st.session_state.user_id}").json()
+                    st.markdown(f"#### u/{comment_user['username']}")
+                    st.write('  ', comment['comment'])
+                    st.markdown(LINE_SPLIT, unsafe_allow_html=True)

@@ -96,6 +96,7 @@ async def create_post(
     db.refresh(post)
     return post
 
+# Liking / Unliking a post.
 @app.post("/posts/{post_id}/like")
 def toggle_like(post_id: int, username_id: int, db=Depends(get_db)):
     post = db.get(Post, post_id)
@@ -113,6 +114,7 @@ def toggle_like(post_id: int, username_id: int, db=Depends(get_db)):
 
     return {"liked": liked, "likes": len(post.liked_by)}
 
+# Add comment.
 @app.post("/posts/{post_id}/comments", response_model= CommentOut)
 def add_comment(post_id: int, data: CommentCreate, db=Depends(get_db)):
     if not db.get(Post, post_id):
@@ -126,6 +128,7 @@ def add_comment(post_id: int, data: CommentCreate, db=Depends(get_db)):
     db.refresh(comment)
     return comment
 
+# Fetching comments.
 @app.get("/posts/{post_id}/comments", response_model=list[CommentOut])
 def list_comments(post_id: int, db=Depends(get_db)):
     return db.scalars(select(Comment).where(Comment.posts_id == post_id).order_by(Comment.id)).all()
