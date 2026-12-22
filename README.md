@@ -12,6 +12,7 @@ A look alike social media API using FastAPI and Streamlit.
 - username validation (duplicates, min and max length)
 - Post form on top of the page.
 - Posting with title, caption and a photo/video file.
+- Liking and commenting.
 
 ## Screenshots
 
